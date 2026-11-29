@@ -3,7 +3,7 @@ from flask import Flask
 from telebot import types
 from google import genai
 
-TOKEN = "9147493797:AAHtN48GNFP0bDOMd2qJ42sIGcah3kz8uH"
+TOKEN = "9147493797:AAHTtN48GNFP0bDQMd2qJ42sIgCah3kZ8uE"
 GEMINI_KEY = "SIZNING_BEPUL_GEMINI_API_KALITINGIZ"
 
 bot = telebot.TeleBot(TOKEN)
@@ -165,14 +165,14 @@ def cb(c):
     uid = c.from_user.id
     if c.data.startswith("lang:"):
         parts = c.data.split(":")
-        lang = parts
+        lang = parts[1]
         user_lang[uid] = lang
         ai_mode.discard(uid)
         bot.answer_callback_query(c.id)
         show_books(c.message.chat.id, lang)
     elif c.data.startswith("pdf:"):
         parts = c.data.split(":")
-        lang, idx = parts, int(parts)
+        lang, idx = parts[1], int(parts[2])
         title, url, topic = BOOKS[lang][idx]
         bot.answer_callback_query(c.id)
         wm = bot.send_message(c.message.chat.id, UI[lang]["wait"])
@@ -190,7 +190,7 @@ def cb(c):
     elif c.data.startswith("t:"):
         parts = c.data.split(":")
         bot.answer_callback_query(c.id)
-        sessions[uid] = {"topic": parts, "ok": 0, "no": 0}
+        sessions[uid] = {"topic": parts[1], "ok": 0, "no": 0}
         send_q(c.message.chat.id, uid)
     elif c.data == "stop":
         bot.answer_callback_query(c.id)
@@ -201,7 +201,7 @@ def cb(c):
         if not s:
             return
         parts = c.data.split(":")
-        if int(parts) == s["q"]["ans"]:
+        if int(parts[1]) == s["q"]["ans"]:
             s["ok"] += 1
             bot.answer_callback_query(c.id, UI[lang]["ok"])
         else:
