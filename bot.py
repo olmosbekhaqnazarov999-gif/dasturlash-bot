@@ -1,14 +1,9 @@
 import os, random, threading, telebot
 from flask import Flask
 from telebot import types
-from google import genai
 
-TOKEN = "9147493797:AAHTtN48GNFP0bDQMd2qJ42sIgCah3kZ8uE"
-GEMINI_KEY = "SIZNING_BEPUL_GEMINI_API_KALITINGIZ"
-
+TOKEN = "9147493797:AAHTtN48GNFP0bDQMd2qJ42sIGcah3kZ8uE"
 bot = telebot.TeleBot(TOKEN)
-ai_client = genai.Client(api_key=GEMINI_KEY) if "SIZNING" not in GEMINI_KEY else None
-
 app = Flask(__name__)
 
 @app.route('/')
@@ -18,50 +13,43 @@ def home():
 user_lang = {}
 sessions = {}
 pdf_cache = {}
-ai_mode = set()
 
 UI = {
     "uz": {
-        "choose": "📚 O'zbek tilidagi PDF kitobni tanlang yoki AI Ustozga savol bering:",
+        "choose": "📚 O'zbek tilidagi PDF kitobni tanlang:",
         "pdf": "📥 O'zbekcha PDF kitobni yuklash",
-        "quiz": "🧠 O'qib bo'ldim — Cheksiz test!",
-        "ai_btn": "🤖 AI Ustoz (Savol / Kod tekshirish)",
-        "ai_ask": "🤖 Dasturlash bo'yicha savolingizni yoki xato kodingizni yuboring:",
+        "quiz": "🧠 Test ishlash",
         "wait": "⏳ Yuklanmoqda...",
         "link": "📥 Fayl hajmi katta, havola orqali yuklang:",
         "lang": "🌐 Tilni o'zgartirish",
         "other": "📚 Boshqa kitob",
         "ok": "✅ To'g'ri!",
         "no": "❌ Xato!",
-        "hdr": "♾ *Cheksiz Test*"
+        "hdr": "📝 *Test*"
     },
     "ru": {
-        "choose": "📚 Выберите русскую PDF книгу или задайте вопрос ИИ Наставнику:",
+        "choose": "📚 Выберите русскую PDF книгу:",
         "pdf": "📥 Скачать русскую PDF книгу",
-        "quiz": "🧠 Прочитал — Бесконечный тест!",
-        "ai_btn": "🤖 ИИ Наставник (Вопрос / Проверка кода)",
-        "ai_ask": "🤖 Отправьте вопрос по программированию или код с ошибкой:",
+        "quiz": "🧠 Пройти тест",
         "wait": "⏳ Загрузка...",
         "link": "📥 Файл большой, скачайте по ссылке:",
         "lang": "🌐 Сменить язык",
         "other": "📚 Другая книга",
         "ok": "✅ Верно!",
         "no": "❌ Ошибка!",
-        "hdr": "♾ *Бесконечный Тест*"
+        "hdr": "📝 *Тест*"
     },
     "en": {
-        "choose": "📚 Choose an English PDF book or ask the AI Mentor:",
+        "choose": "📚 Choose an English PDF book:",
         "pdf": "📥 Download English PDF Book",
-        "quiz": "🧠 Done Reading — Infinite Quiz!",
-        "ai_btn": "🤖 AI Mentor (Ask / Code Check)",
-        "ai_ask": "🤖 Send your programming question or buggy code:",
+        "quiz": "🧠 Take Test",
         "wait": "⏳ Loading...",
         "link": "📥 File is large, download via link:",
         "lang": "🌐 Change Language",
         "other": "📚 Another Book",
         "ok": "✅ Correct!",
         "no": "❌ Wrong!",
-        "hdr": "♾ *Infinite Quiz*"
+        "hdr": "📝 *Test*"
     }
 }
 
@@ -103,7 +91,6 @@ def make_q(topic, lang):
 
 @bot.message_handler(commands=['start'])
 def start(m):
-    ai_mode.discard(m.from_user.id)
     kb = types.InlineKeyboardMarkup(row_width=3)
     kb.add(
         types.InlineKeyboardButton("🇺🇿 O'zbekcha", callback_data="lang:uz"),
@@ -113,8 +100,8 @@ def start(m):
     bot.send_message(m.chat.id, "🇺🇿 Tilni tanlang:\n🇷🇺 Выберите язык:\n🇬🇧 Choose language:", reply_markup=kb)
 
 def show_books(cid, lang):
-    rkb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    rkb.add(types.KeyboardButton(UI[lang]["ai_btn"]), types.KeyboardButton(UI[lang]["lang"]))
+    rkb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    rkb.add(types.KeyboardButton(UI[lang]["lang"]))
     bot.send_message(cid, UI[lang]["choose"], reply_markup=rkb)
     for i, (title, url, topic) in enumerate(BOOKS[lang]):
         kb = types.InlineKeyboardMarkup()
@@ -124,25 +111,9 @@ def show_books(cid, lang):
 
 @bot.message_handler(content_types=['text'])
 def on_text(m):
-    uid = m.from_user.id
-    lang = user_lang.get(uid, "uz")
+    lang = user_lang.get(m.from_user.id, "uz")
     if m.text == UI[lang]["lang"]:
-        ai_mode.discard(uid)
         start(m)
-    elif m.text == UI[lang]["ai_btn"]:
-        ai_mode.add(uid)
-        bot.send_message(m.chat.id, UI[lang]["ai_ask"])
-    elif uid in ai_mode:
-        if not ai_client:
-            bot.send_message(m.chat.id, "⚠️ Kodga GEMINI_KEY qo'yilmagan.")
-            return
-        wait = bot.send_message(m.chat.id, UI[lang]["wait"])
-        try:
-            prompt = f"Sen dasturlash ustozisan. Foydalanuvchi tilida ({lang}) qisqa va tushunarli javob ber:\n{m.text}"
-            res = ai_client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-            bot.edit_message_text(res.text, m.chat.id, wait.message_id)
-        except Exception as e:
-            bot.edit_message_text(f"❌ AI xatosi: {e}", m.chat.id, wait.message_id)
     else:
         show_books(m.chat.id, lang)
 
@@ -167,7 +138,6 @@ def cb(c):
         parts = c.data.split(":")
         lang = parts[1]
         user_lang[uid] = lang
-        ai_mode.discard(uid)
         bot.answer_callback_query(c.id)
         show_books(c.message.chat.id, lang)
     elif c.data.startswith("pdf:"):
