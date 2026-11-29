@@ -216,6 +216,64 @@ def cb(c):
         _, lang = c.data.split(":")
         user_lang[uid] = lang
         bot.answer_callback_query(c.id)
+            )
+    bot.send_message(m.chat.id, "🇺🇿 Tilni tanlang:\n🇷🇺 Выберите язык:\n🇬🇧 Choose language:", reply_markup=kb)
+
+def make_quiz_url(title, topic, lang):
+    q = urllib.parse.urlencode({"book": title, "topic": topic, "lang": lang})
+    return f"{WEB_URL}/quiz?{q}"
+
+def show_books(cid, lang):
+    rkb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    rkb.add(types.KeyboardButton(UI[lang]["lang"]))
+    bot.send_message(cid, UI[lang]["choose"], reply_markup=rkb)
+    for i, (title, url, topic) in enumerate(BOOKS[lang]):
+        kb = types.InlineKeyboardMarkup()
+        kb.add(types.InlineKeyboardButton(UI[lang]["pdf"], callback_data=f"pdf:{lang}:{i}"))
+        kb.add(types.InlineKeyboardButton(UI[lang]["quiz"], web_app=types.WebAppInfo(make_quiz_url(title, topic, lang))))
+        bot.send_message(cid, f"*{title}*", parse_mode="Markdown", reply_markup=kb)
+
+@bot.message_handler(content_types=['text'])
+def on_text(m):
+    lang = user_lang.get(m.from_user.id, "uz")
+    if m.text == UI[lang]["lang"]:
+        start(m)
+    else:
+        show_books(m.chat.id, lang)
+
+@bot.callback_query_handler(func=lambda c: True)
+def cb(c):
+    uid = c.from_user.id
+    if c.data.startswith("lang:"):
+        _, lang = c.data.split(":")
+        user_lang[uid] = lang
+        bot.answer_callback_query(c.id)
+        show_books(c.message.chat.id, lang)
+    elif c.data.startswith("pdf:"):
+        _, lang, idx_str = c.data.split(":")
+        books_list = BOOKS.get(lang)
+        title, url, topic = books_list[int(idx_str)]
+        bot.answer_callback_query(c.id)
+        wm = bot.send_message(c.message.chat.id, UI[lang]["wait"])
+        qkb = types.InlineKeyboardMarkup()
+        qkb.add(types.InlineKeyboardButton(UI[lang]["quiz"], web_app=types.WebAppInfo(make_quiz_url(title, topic, lang))))
+        try:
+            if url in pdf_cache:
+                bot.send_document(c.message.chat.id, pdf_cache[url], caption=title, reply_markup=qkb)
+            else:
+                sent = bot.send_document(c.message.chat.id, url, caption=title, reply_markup=qkb)
+                pdf_cache[url] = sent.document.file_id
+            bot.delete_message(c.message.chat.id, wm.message_id)
+        except Exception:
+            bot.edit_message_text(f"{UI[lang]['link']}\n{url}", c.message.chat.id, wm.message_id, reply_markup=qkb)
+
+def run_bot():
+    bot.polling(none_stop=True, interval=1)
+
+threading.Thread(target=run_bot).start()
+port = int(os.environ.get("PORT", 10000))
+app.run(host="0.0.0.0", port=port)
+
         show_books(c.message.chat.id, lang)
     elif c.data.startswith("pdf:"):
         _, lang, idx_str = c.data.split(":")
