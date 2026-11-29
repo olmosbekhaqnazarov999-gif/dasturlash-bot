@@ -2,7 +2,7 @@ import os, threading, urllib.parse, telebot
 from flask import Flask, request, render_template_string
 from telebot import types
 
-TOKEN = "SIZNING_YANGI_BOTFATHER_TOKENINGIZ"
+TOKEN = "9147493797:AAHFfX-DDn7wmHvMs88FdWHT-vo2ubY-s3U"
 WEB_URL = "https://onrender.com"
 
 bot = telebot.TeleBot(TOKEN)
