@@ -2,7 +2,7 @@ import os, random, threading, telebot
 from flask import Flask
 from telebot import types
 
-TOKEN = "9147493797:AAHTtN48GNFP0bDQMd2qJ42sIGcah3kZ8uE"
+TOKEN = "9147493797:AAHFfX-DDn7wmHvMs88FdWHT-vo2ubY-s3U"
 bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
