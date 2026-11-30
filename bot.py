@@ -3,7 +3,8 @@ from flask import Flask, request, render_template_string
 from telebot import types
 
 TOKEN = os.environ.get("TOKEN", "")
-WEB_URL = "https://" + "://onrender.com"
+WEB_URL = "https://onrender.com"
+
 
 bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
